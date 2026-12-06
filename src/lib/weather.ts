@@ -1,73 +1,19 @@
-import { getJSON, qs } from './http';
-import { coarse } from './location';
+import { forecastUrl, toCell, toForecast, type Forecast, type OMForecast } from '../shared/openMeteo';
+import { getJSON, qs, viaApi } from './http';
 import { load, save } from './storage';
 
-export type DayForecast = {
-  date: string; // YYYY-MM-DD, local (Asia/Kolkata)
-  code: number; // WMO weather code
-  tMax: number;
-  tMin: number;
-  rainMm: number;
-  rainChance: number | null;
-  windMax: number; // km/h
-};
+export type { DayForecast, Forecast } from '../shared/openMeteo';
 
-export type Forecast = {
-  current: { temp: number; humidity: number; wind: number; code: number };
-  days: DayForecast[]; // days[0] is today, then 7 more
-};
-
-type OMForecast = {
-  current: { temperature_2m: number; relative_humidity_2m: number; wind_speed_10m: number; weather_code: number };
-  daily: {
-    time: string[];
-    weather_code: number[];
-    temperature_2m_max: number[];
-    temperature_2m_min: number[];
-    precipitation_sum: (number | null)[];
-    precipitation_probability_max: (number | null)[];
-    wind_speed_10m_max: number[];
-  };
-};
-
+/** Forecast for the farm's ~10 km cell, via /api/weather (shared, cached per cell). */
 export async function fetchForecast(place: { lat: number; lon: number }): Promise<Forecast> {
-  const { lat, lon } = coarse(place);
-  const r = await getJSON<OMForecast>(
-    'https://api.open-meteo.com/v1/forecast?' +
-      qs({
-        latitude: lat,
-        longitude: lon,
-        current: 'temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m',
-        daily:
-          'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max',
-        timezone: 'Asia/Kolkata',
-        forecast_days: 8,
-      }),
-  );
-  const d = r.daily;
-  return {
-    current: {
-      temp: r.current.temperature_2m,
-      humidity: r.current.relative_humidity_2m,
-      wind: r.current.wind_speed_10m,
-      code: r.current.weather_code,
-    },
-    days: d.time.map((date, i) => ({
-      date,
-      code: d.weather_code[i],
-      tMax: d.temperature_2m_max[i],
-      tMin: d.temperature_2m_min[i],
-      rainMm: d.precipitation_sum[i] ?? 0,
-      rainChance: d.precipitation_probability_max[i],
-      windMax: d.wind_speed_10m_max[i],
-    })),
-  };
+  const { lat, lon } = toCell(place.lat, place.lon);
+  return viaApi(`/api/weather?${qs({ lat, lon })}`, async () => toForecast(await getJSON<OMForecast>(forecastUrl(lat, lon))));
 }
 
 type Cached = { key: string; fetchedAt: number; forecast: Forecast };
 const CACHE = 'forecast';
 const keyFor = (p: { lat: number; lon: number }) => {
-  const c = coarse(p);
+  const c = toCell(p.lat, p.lon);
   return `${c.lat},${c.lon}`;
 };
 

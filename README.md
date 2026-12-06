@@ -8,12 +8,21 @@ Spec: `MVP Handoff Farmer Weather & Crop Advice Website.pdf`.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173 (also on your LAN)
-npm test           # alert rules, crop scoring, transliteration, translation files
-npm run build      # production build in dist/ (~97 KB gzipped)
+npm run dev        # http://localhost:5173 (also on your LAN); also serves /api/* locally
+npm test           # alert rules, crop scoring, API functions, transliteration, translations
+npm run build      # production build in dist/ (~100 KB gzipped)
 ```
 
-"Use my location" needs HTTPS (or localhost). To try GPS on a phone, deploy to Vercel/Netlify or use an HTTPS tunnel.
+"Use my location" needs HTTPS (or localhost), so GPS on a phone works once deployed.
+
+## Deploy on Vercel
+
+No settings or environment variables are needed; `vercel.json` has them (Vite build, `dist/`, functions in Mumbai `bom1`).
+
+- **From GitHub:** push this folder to a GitHub repo → vercel.com → Add New Project → import it → Deploy.
+- **From the terminal:** `npx vercel` (log in, accept the defaults) for a preview, then `npx vercel --prod`.
+
+Vercel serves `dist/` as the website and turns each file in `api/` into a function (files starting with `_` are helpers, not endpoints).
 
 ## What works (P0 status)
 
@@ -28,7 +37,7 @@ npm run build      # production build in dist/ (~97 KB gzipped)
 | 7 | Listen and share | Done: phone's voice (says so if no Hindi voice), WhatsApp message |
 | 8 | Help numbers | Done: tap-to-call KVK, Kisan Call Centre, Bharat-VISTAAR |
 
-Also not yet built: admin page for helpers, the four server functions (the site calls Open-Meteo directly for now, through `src/lib/weather.ts` and `src/lib/climate.ts`), anonymous weekly-use analytics.
+Server functions: `/api/weather` and `/api/climate` are built. Crop scoring runs on the phone (the table is small and works offline); `/api/diary` comes with the diary. Also not yet built: admin page for helpers, anonymous weekly-use analytics.
 
 ## Files the KVK / helpers review
 
@@ -40,7 +49,12 @@ Also not yet built: admin page for helpers, the four server functions (the site 
 ## Code map
 
 ```
+api/                   Vercel functions (server)
+  weather.ts           GET /api/weather?lat&lon — 7-day forecast for the ~10 km cell; CDN-cached 1 h
+  climate.ts           GET /api/climate?lat&lon&frostMinC — 10-year monthly normals (~300 bytes); CDN-cached 30 days
+  _util.ts             helpers (not an endpoint)
 src/
+  shared/openMeteo.ts  Open-Meteo URLs + mapping, used by both api/ and the browser
   App.tsx              first visit: language → location → home; return visit: home
   screens/             Language, Location, Home, Crops, Help
   components/          Header (language toggle), TabBar, ListenShare, WeatherIcon, ui
@@ -56,7 +70,7 @@ src/
 
 Known limits of crop suggestions outside the pilot district: the crop table has plains values only (hill farms get a warning), and it lists crops from all seasons regardless of whether a state grows them (e.g. cotton can appear in Himachal valleys). A per-state list of commonly grown crops would fix that.
 
-Open-Meteo's free archive API is rate-limited per IP (a 10-year request counts as ~80 calls). Each phone fetches its climate once and caches it; the planned `/climate` server function must cache per ~10 km cell before launch.
+Weather and climate go through `/api`, so every farmer in the same ~10 km cell shares one Open-Meteo call (Vercel CDN cache). If `/api` fails, the phone calls Open-Meteo directly; if the phone is offline, it shows the last saved forecast. Open-Meteo's free tier is non-commercial and rate-limited per IP (a 10-year archive request counts as ~80 calls), which the 30-day climate cache keeps well below.
 
-Privacy: no login; location stays on the phone; APIs only receive coordinates rounded to ~1 km.
+Privacy: no login; location stays on the phone; weather and climate requests carry only the ~10 km cell, place lookups ~1 km.
 Data: Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, non-commercial); place names © OpenStreetMap contributors.
