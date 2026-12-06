@@ -15,13 +15,40 @@ export type Place = {
 };
 
 const KEY = 'place';
+const SAVED = 'places';
+export const MAX_SAVED_PLACES = 5;
 
 export function loadPlace(): Place | null {
   return load<Place>(KEY);
 }
 
+/** Same farm: within about 1 km. */
+export const samePlace = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
+  Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
+
+/** Puts a place first in the saved list, replacing an earlier copy of it. */
+export function withPlace(list: Place[], place: Place, max = MAX_SAVED_PLACES): Place[] {
+  return [place, ...list.filter((p) => !samePlace(p, place))].slice(0, max);
+}
+
+/** Places the farmer has used (home village, farm, a relative's farm), newest first. */
+export function loadSavedPlaces(): Place[] {
+  const list = load<Place[]>(SAVED);
+  if (Array.isArray(list)) return list;
+  const current = loadPlace();
+  return current ? [current] : [];
+}
+
+/** Makes this the farm the app shows, and remembers it for one-tap switching later. */
 export function savePlace(place: Place): void {
   save(KEY, place);
+  save(SAVED, withPlace(loadSavedPlaces(), place));
+}
+
+export function forgetPlace(place: Place): Place[] {
+  const list = loadSavedPlaces().filter((p) => !samePlace(p, place));
+  save(SAVED, list);
+  return list;
 }
 
 /** Servers only ever get coordinates rounded to ~1 km (2 decimals). */

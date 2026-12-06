@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeClimate, type Climate } from './climate';
-import { CROPS, scoreCrop, seasonForMonth, suggestCrops } from './crops';
+import { CROPS, scoreCrop, seasonForMonth, suggestCrops, upcomingSowing } from './crops';
 
 const crop = (id: string) => CROPS.find((c) => c.id === id)!;
 
@@ -89,5 +89,31 @@ describe('climate normals', () => {
     expect(c.tMean[0]).toBeCloseTo((11 + 12 + 11.5) / 3);
     expect(c.rain[0]).toBe(5); // 10 mm over 2 years
     expect(c.frostDays[0]).toBe(1); // 2 frost days over 2 years
+  });
+});
+
+describe('sowing reminders on Home', () => {
+  const ids = (g: { crops: { id: string }[] }) => g.crops.map((c) => c.id);
+
+  it('in November: Rabi sowing is on now; nothing else starts within 2 months', () => {
+    const g = upcomingSowing(new Date(2026, 10, 15));
+    expect(g).toHaveLength(1);
+    expect(g[0]).toMatchObject({ month: 11, daysUntil: 0, season: 'rabi' });
+    expect(ids(g[0])).toEqual(['wheat', 'chickpea', 'lentil', 'barley']);
+  });
+
+  it('in December: counts the days to February sugarcane, across the new year', () => {
+    const g = upcomingSowing(new Date(2026, 11, 6));
+    expect(g).toEqual([expect.objectContaining({ month: 2, daysUntil: 57, season: 'zaid' })]);
+    expect(ids(g[0])).toEqual(['sugarcane']);
+  });
+
+  it('in May: Kharif crops of June and July, soonest first', () => {
+    const g = upcomingSowing(new Date(2027, 4, 20));
+    expect(g.map((x) => [x.month, x.daysUntil])).toEqual([
+      [6, 12],
+      [7, 42],
+    ]);
+    expect(ids(g[0])).toEqual(['rice', 'maize', 'cotton', 'pigeonPea']);
   });
 });

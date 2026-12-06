@@ -36,6 +36,21 @@ describe('/api/weather', () => {
     expect(body.days[1]).toMatchObject({ date: '2026-12-07', rainMm: 0, rainChance: 70 });
   });
 
+  it('keeps the hourly rain for "when will it rain"', async () => {
+    const fetch = mockFetch({
+      ...omForecast,
+      hourly: { time: ['2026-12-06T14:00', '2026-12-06T15:00'], precipitation_probability: [10, 65], precipitation: [0, null] },
+    });
+    const res = await weather(new Request('https://bowai.test/api/weather?lat=25.8&lon=85.4'));
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.searchParams.get('hourly')).toBe('precipitation_probability,precipitation');
+    expect(url.searchParams.get('forecast_hours')).toBe('54');
+    expect((await res.json()).hours).toEqual([
+      { time: '2026-12-06T14:00', rainChance: 10, rainMm: 0 },
+      { time: '2026-12-06T15:00', rainChance: 65, rainMm: 0 },
+    ]);
+  });
+
   it('refuses places outside India and missing coordinates', async () => {
     const fetch = mockFetch(omForecast);
     expect((await weather(new Request('https://bowai.test/api/weather?lat=51.5&lon=-0.1'))).status).toBe(400);

@@ -139,3 +139,39 @@ export function suggestCrops(season: Season, c: Climate, soil: Soil, water: Wate
     whyNot: scored.filter((x) => x.label === null),
   };
 }
+
+export type SowingGroup = {
+  /** Sowing month, 1–12. */
+  month: number;
+  /** 0 while it is the sowing month, otherwise days until the 1st of that month. */
+  daysUntil: number;
+  /** Season to open on the Crops tab. */
+  season: Season;
+  crops: Crop[];
+};
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Crops whose sowing month (months[0] in the crop table) is now or starts within
+ * `windowDays`, grouped by month, soonest first, at most `maxGroups`.
+ */
+export function upcomingSowing(now = new Date(), windowDays = 62, maxGroups = 2, crops: Crop[] = CROPS): SowingGroup[] {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const thisMonth = now.getMonth() + 1;
+  const groups = new Map<number, SowingGroup>();
+
+  for (const crop of crops) {
+    const month = crop.months[0];
+    let daysUntil = 0;
+    if (month !== thisMonth) {
+      const year = month > thisMonth ? now.getFullYear() : now.getFullYear() + 1;
+      daysUntil = Math.round((new Date(year, month - 1, 1).getTime() - today.getTime()) / DAY_MS);
+    }
+    if (daysUntil > windowDays) continue;
+    const g = groups.get(month) ?? { month, daysUntil, season: crop.season, crops: [] };
+    g.crops.push(crop);
+    groups.set(month, g);
+  }
+  return [...groups.values()].sort((a, b) => a.daysUntil - b.daysUntil).slice(0, maxGroups);
+}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { loadClimate, type Climate } from './climate';
-import { inPilotDistrict, knownStateCode, lookupStateCode, savePlace, type Place } from './location';
+import { inPilotDistrict, knownStateCode, loadSavedPlaces, lookupStateCode, samePlace, savePlace, type Place } from './location';
 import { fetchForecast, readCachedForecast, writeCachedForecast, type Forecast } from './weather';
 
 const FRESH_MS = 30 * 60_000;
@@ -93,8 +93,11 @@ export function useClimate(place: Place, enabled: boolean) {
  * looked up once and saved with the place.
  */
 export function useStateCode(place: Place) {
-  const needed = !inPilotDistrict(place) && !knownStateCode(place);
-  const [code, setCode] = useState<string | null>(() => knownStateCode(place));
+  // Looked up earlier (on another tab) and saved with the place?
+  const known =
+    knownStateCode(place) ?? loadSavedPlaces().find((p) => samePlace(p, place) && p.stateCode)?.stateCode ?? null;
+  const needed = !inPilotDistrict(place) && !known;
+  const [code, setCode] = useState<string | null>(known);
   const [status, setStatus] = useState<'ok' | 'loading' | 'error'>(needed ? 'loading' : 'ok');
   const [attempt, setAttempt] = useState(0);
 

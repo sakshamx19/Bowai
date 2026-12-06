@@ -8,5 +8,19 @@
     "heat": { "priority": 4, "days": 3, "minMaxTempC": 40 },
     "wind": { "priority": 5, "days": 2, "minWindKmh": 25 },
     "dry": { "priority": 6, "days": 7, "maxRainMm": 2, "minMaxTempC": 35 }
+  },
+  "sprayDay": {
+    "_note": "Best day to spray in the next 'days' days (today = day 1): the first day with under maxRainMm of rain, a rain chance under maxRainChancePct and wind under maxWindKmh, where the next day has under nextDayMaxRainMm. From lateHour on, today is skipped. Starting values for the KVK to review; keep them stricter than the rainSoon and wind alerts so the two never disagree.",
+    "days": 4,
+    "maxRainMm": 1,
+    "maxRainChancePct": 40,
+    "maxWindKmh": 20,
+    "nextDayMaxRainMm": 10,
+    "lateHour": 16
+  },
+  "rainTiming": {
+    "_note": "'When will it rain' for today and tomorrow. A part of the day at or above likelyPct is named first; below showPct everywhere, the card just says rain is unlikely.",
+    "likelyPct": 50,
+    "showPct": 30
   }
 }

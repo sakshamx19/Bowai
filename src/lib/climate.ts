@@ -1,12 +1,14 @@
 import cropTable from '../config/crops.json';
 import { archiveUrl, climateYears, toCell, toClimate, type Climate, type OMArchive } from '../shared/openMeteo';
 import { getJSON, qs, viaApi } from './http';
-import { load, save } from './storage';
+import { load, loadEntry, remove, saveEntry } from './storage';
 
 export type { Climate } from '../shared/openMeteo';
 export { computeClimate, climateYears } from '../shared/openMeteo';
 
-type Cached = { key: string; climate: Climate };
+// One record per ~10 km cell, so every saved place keeps its crop suggestions offline.
+const CACHE = 'climates';
+const LEGACY = 'climate'; // one record only, from before places could be saved
 
 /**
  * 10-year monthly normals for the farm's ~10 km cell, via /api/climate.
@@ -18,12 +20,15 @@ export async function loadClimate(place: { lat: number; lon: number }): Promise<
   const frostMinC = cropTable.scoring.frostMinC;
   const key = `v2,${lat},${lon},${years.join('-')},${frostMinC}`;
 
-  const cached = load<Cached>('climate');
-  if (cached?.key === key) return cached.climate;
+  const cached = loadEntry<Climate>(CACHE, key);
+  if (cached) return cached;
+  const old = load<{ key: string; climate: Climate }>(LEGACY);
+  if (old?.key === key) return old.climate;
 
   const climate = await viaApi(`/api/climate?${qs({ lat, lon, frostMinC })}`, async () =>
     toClimate(await getJSON<OMArchive>(archiveUrl(lat, lon, years)), years, frostMinC),
   );
-  save('climate', { key, climate } satisfies Cached);
+  saveEntry(CACHE, key, climate);
+  remove(LEGACY);
   return climate;
 }

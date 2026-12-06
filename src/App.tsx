@@ -36,7 +36,7 @@ export default function App() {
       <Header />
       <main className={`mx-auto w-full max-w-md flex-1 px-4 pt-4 ${choosingPlace ? 'pb-8' : 'pb-28'}`}>
         {choosingPlace ? (
-          <LocationScreen onPick={pick} onCancel={place ? () => go(returnTo) : undefined} />
+          <LocationScreen current={place ?? undefined} onPick={pick} onCancel={place ? () => go(returnTo) : undefined} />
         ) : route === 'crops' ? (
           <CropsScreen place={place} onChangePlace={changePlace('crops')} />
         ) : route === 'help' ? (

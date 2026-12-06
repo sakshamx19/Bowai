@@ -1,16 +1,61 @@
-import { ArrowLeft, LoaderCircle, LocateFixed, MapPin, Search } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { ArrowLeft, Bookmark, LoaderCircle, LocateFixed, MapPin, Mic, Search, Square, X } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useI18n, type TKey } from '../i18n';
-import { getGpsPosition, reverseGeocode, searchPlaces, type Place } from '../lib/location';
+import { forgetPlace, getGpsPosition, loadSavedPlaces, reverseGeocode, samePlace, searchPlaces, type Place } from '../lib/location';
+import { listenOnce, voiceSupported, type VoiceError } from '../lib/voice';
 
-type Status = { kind: 'idle' } | { kind: 'busy'; key: TKey } | { kind: 'message'; key: TKey };
+type Status = { kind: 'idle' } | { kind: 'busy'; key: TKey } | { kind: 'listening' } | { kind: 'message'; key: TKey };
 
-export function LocationScreen({ onPick, onCancel }: { onPick: (p: Place) => void; onCancel?: () => void }) {
-  const { t, lang } = useI18n();
+const VOICE_MESSAGES: Record<VoiceError, TKey> = { denied: 'loc.voiceDenied', nothing: 'loc.voiceFailed', failed: 'loc.voiceFailed' };
+
+const placeDetail = (p: Place) => [p.district, p.state].filter(Boolean).join(', ');
+
+/** Places used before, for one-tap switching between, say, the home village and the farm. */
+function SavedPlaces({ current, onPick }: { current?: Place; onPick: (p: Place) => void }) {
+  const { t } = useI18n();
+  const [places, setPlaces] = useState(() => loadSavedPlaces());
+  const others = places.filter((p) => !current || !samePlace(p, current));
+  if (!others.length) return null;
+  return (
+    <section>
+      <h2 className="mb-2 flex items-center gap-2 text-xl font-bold">
+        <Bookmark className="size-5 text-green-800" aria-hidden />
+        {t('loc.saved')}
+      </h2>
+      <ul className="card divide-y divide-stone-200 p-0">
+        {others.map((p) => (
+          <li key={`${p.lat},${p.lon}`} className="flex items-center">
+            <button className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left active:bg-green-50" onClick={() => onPick(p)}>
+              <MapPin className="size-6 shrink-0 text-green-800" aria-hidden />
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{p.name}</span>
+                {placeDetail(p) && <span className="block truncate text-base text-stone-600">{placeDetail(p)}</span>}
+              </span>
+            </button>
+            <button
+              className="mr-2 flex min-h-12 shrink-0 items-center gap-1 rounded-xl px-2 text-base text-stone-600 active:bg-stone-100"
+              onClick={() => setPlaces(forgetPlace(p))}
+              aria-label={t('loc.removeNamed', { place: p.name })}
+            >
+              <X className="size-5" aria-hidden />
+              {t('loc.remove')}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function LocationScreen({ current, onPick, onCancel }: { current?: Place; onPick: (p: Place) => void; onCancel?: () => void }) {
+  const { t, lang, info } = useI18n();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Place[] | null>(null);
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const busy = status.kind === 'busy';
+  const listening = status.kind === 'listening';
+  const stopVoice = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopVoice.current?.(), []);
 
   async function useGps() {
     setStatus({ kind: 'busy', key: 'loc.finding' });
@@ -25,15 +70,39 @@ export function LocationScreen({ onPick, onCancel }: { onPick: (p: Place) => voi
 
   async function search(e: FormEvent) {
     e.preventDefault();
-    if (query.trim().length < 2) return;
+    await runSearch(query);
+  }
+
+  async function runSearch(q: string) {
+    if (q.trim().length < 2) return;
     setStatus({ kind: 'busy', key: 'loc.searching' });
     setResults(null);
     try {
-      const found = await searchPlaces(query, lang);
+      const found = await searchPlaces(q, lang);
       setResults(found);
       setStatus(found.length ? { kind: 'idle' } : { kind: 'message', key: 'loc.noResults' });
     } catch {
       setStatus({ kind: 'message', key: 'loc.searchFailed' });
+    }
+  }
+
+  async function voiceSearch() {
+    if (listening) {
+      stopVoice.current?.();
+      return;
+    }
+    setResults(null);
+    setStatus({ kind: 'listening' });
+    const { result, stop } = listenOnce(info.locale);
+    stopVoice.current = stop;
+    try {
+      const heard = (await result).replace(/[।.!?]+$/, '');
+      setQuery(heard);
+      await runSearch(heard);
+    } catch (err) {
+      setStatus({ kind: 'message', key: VOICE_MESSAGES[err as VoiceError] ?? 'loc.voiceFailed' });
+    } finally {
+      stopVoice.current = null;
     }
   }
 
@@ -44,7 +113,9 @@ export function LocationScreen({ onPick, onCancel }: { onPick: (p: Place) => voi
         <p className="text-stone-700">{t('loc.subtitle')}</p>
       </div>
 
-      <button className="btn btn-primary min-h-14 w-full text-xl" onClick={useGps} disabled={busy}>
+      <SavedPlaces current={current} onPick={onPick} />
+
+      <button className="btn btn-primary min-h-14 w-full text-xl" onClick={useGps} disabled={busy || listening}>
         <LocateFixed className="size-6" aria-hidden />
         {t('app.useLocation')}
       </button>
@@ -68,7 +139,19 @@ export function LocationScreen({ onPick, onCancel }: { onPick: (p: Place) => voi
           autoComplete="off"
           enterKeyHint="search"
         />
-        <button className="btn btn-outline min-h-14 shrink-0" disabled={busy} aria-label={t('loc.searchButton')}>
+        {voiceSupported() && (
+          <button
+            type="button"
+            className={`btn min-h-14 shrink-0 px-3 ${listening ? 'animate-pulse bg-red-700 text-white' : 'btn-outline'}`}
+            onClick={voiceSearch}
+            disabled={busy}
+            aria-label={listening ? t('action.stop') : t('loc.voice')}
+            aria-pressed={listening}
+          >
+            {listening ? <Square className="size-5 fill-current" aria-hidden /> : <Mic className="size-6" aria-hidden />}
+          </button>
+        )}
+        <button className="btn btn-outline min-h-14 shrink-0" disabled={busy || listening} aria-label={t('loc.searchButton')}>
           <Search className="size-5" aria-hidden />
           <span className="max-[380px]:sr-only">{t('loc.searchButton')}</span>
         </button>
@@ -78,6 +161,12 @@ export function LocationScreen({ onPick, onCancel }: { onPick: (p: Place) => voi
         <p className="flex items-center gap-2 text-stone-700" role="status">
           <LoaderCircle className="size-5 animate-spin text-green-800" aria-hidden />
           {t(status.key)}
+        </p>
+      )}
+      {listening && (
+        <p className="flex items-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-lg font-semibold text-red-900" role="status">
+          <Mic className="size-6 shrink-0" aria-hidden />
+          {t('loc.listening')}
         </p>
       )}
       {status.kind === 'message' && (
@@ -97,9 +186,7 @@ export function LocationScreen({ onPick, onCancel }: { onPick: (p: Place) => voi
                 <MapPin className="size-6 shrink-0 text-green-800" aria-hidden />
                 <span className="min-w-0">
                   <span className="block font-semibold">{p.name}</span>
-                  <span className="block text-base text-stone-600">
-                    {[p.district, p.state].filter(Boolean).join(', ')}
-                  </span>
+                  <span className="block text-base text-stone-600">{placeDetail(p)}</span>
                 </span>
               </button>
             </li>

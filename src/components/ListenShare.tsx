@@ -39,7 +39,7 @@ export function ListenButton({ getText }: { getText: () => string }) {
   }
   return (
     <button className="btn btn-outline min-h-14 w-full" onClick={onClick} aria-pressed={state === 'speaking'}>
-      {state === 'speaking' ? <Square className="size-5 fill-current" aria-hidden /> : <Volume2 className="size-6" aria-hidden />}
+      {state === 'speaking' ? <Square className="size-5 shrink-0 fill-current" aria-hidden /> : <Volume2 className="size-6 shrink-0" aria-hidden />}
       {t(state === 'speaking' ? 'action.stop' : 'action.listen')}
     </button>
   );
@@ -58,7 +58,7 @@ export function ShareButton({ getText }: { getText: () => string }) {
         e.currentTarget.href = `https://wa.me/?text=${encodeURIComponent(getText())}`;
       }}
     >
-      <MessageCircle className="size-6" aria-hidden />
+      <MessageCircle className="size-6 shrink-0" aria-hidden />
       {t('action.share')}
     </a>
   );

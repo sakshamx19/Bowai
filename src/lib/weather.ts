@@ -1,8 +1,8 @@
 import { forecastUrl, toCell, toForecast, type Forecast, type OMForecast } from '../shared/openMeteo';
 import { getJSON, qs, viaApi } from './http';
-import { load, save } from './storage';
+import { load, loadEntry, remove, saveEntry } from './storage';
 
-export type { DayForecast, Forecast } from '../shared/openMeteo';
+export type { DayForecast, Forecast, HourForecast } from '../shared/openMeteo';
 
 /** Forecast for the farm's ~10 km cell, via /api/weather (shared, cached per cell). */
 export async function fetchForecast(place: { lat: number; lon: number }): Promise<Forecast> {
@@ -10,20 +10,26 @@ export async function fetchForecast(place: { lat: number; lon: number }): Promis
   return viaApi(`/api/weather?${qs({ lat, lon })}`, async () => toForecast(await getJSON<OMForecast>(forecastUrl(lat, lon))));
 }
 
-type Cached = { key: string; fetchedAt: number; forecast: Forecast };
-const CACHE = 'forecast';
+type Cached = { fetchedAt: number; forecast: Forecast };
+// One saved forecast per ~10 km cell, so every saved place still has weather offline.
+const CACHE = 'forecasts';
+const LEGACY = 'forecast'; // one forecast only, from before places could be saved
 const keyFor = (p: { lat: number; lon: number }) => {
   const c = toCell(p.lat, p.lon);
   return `${c.lat},${c.lon}`;
 };
 
 export function readCachedForecast(place: { lat: number; lon: number }): Cached | null {
-  const c = load<Cached>(CACHE);
-  return c && c.key === keyFor(place) ? c : null;
+  const key = keyFor(place);
+  const c = loadEntry<Cached>(CACHE, key);
+  if (c) return c;
+  const old = load<Cached & { key: string }>(LEGACY);
+  return old?.key === key ? { fetchedAt: old.fetchedAt, forecast: old.forecast } : null;
 }
 
 export function writeCachedForecast(place: { lat: number; lon: number }, forecast: Forecast, fetchedAt: number) {
-  save(CACHE, { key: keyFor(place), fetchedAt, forecast } satisfies Cached);
+  saveEntry(CACHE, keyFor(place), { fetchedAt, forecast } satisfies Cached);
+  remove(LEGACY);
 }
 
 export type WeatherKind = 'clear' | 'partly' | 'cloudy' | 'fog' | 'drizzle' | 'rain' | 'heavyRain' | 'storm' | 'snow';

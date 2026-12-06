@@ -7,6 +7,7 @@ import { joinList, monthName, useI18n, type TKey } from '../i18n';
 import { SEASONS, SOILS, seasonForMonth, suggestCrops, type Crop, type Factor, type Label, type Season, type Soil, type Water } from '../lib/crops';
 import { useClimate, useStateCode } from '../lib/hooks';
 import { cropCoverage, type Coverage, type Place } from '../lib/location';
+import { routeParam } from '../lib/route';
 import { load, save } from '../lib/storage';
 
 const FACTOR_ICONS: Record<Factor['kind'], LucideIcon> = { temp: Thermometer, water: Droplets, soil: Layers, risk: TriangleAlert };
@@ -88,7 +89,11 @@ function KvkBox({ coverage }: { coverage: Coverage }) {
 
 export function CropsScreen({ place, onChangePlace }: { place: Place; onChangePlace: () => void }) {
   const { t, info, reasonText, cropName } = useT();
-  const [season, setSeason] = useState<Season>(() => seasonForMonth(new Date().getMonth() + 1));
+  // A sowing reminder on Home opens this tab on its season (#/crops?season=zaid).
+  const [season, setSeason] = useState<Season>(() => {
+    const asked = routeParam('season') as Season | null;
+    return asked && SEASONS.includes(asked) ? asked : seasonForMonth(new Date().getMonth() + 1);
+  });
   const [soil, setSoilState] = useState<Soil | null>(() => load<Soil>('soil'));
   const [water, setWaterState] = useState<Water | null>(() => load<Water>('water'));
   const state = useStateCode(place);

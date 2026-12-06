@@ -4,8 +4,13 @@ export type Route = 'home' | 'crops' | 'help' | 'location';
 const ROUTES: Route[] = ['crops', 'help', 'location'];
 
 function parse(): Route {
-  const h = window.location.hash.replace(/^#\/?/, '') as Route;
+  const h = window.location.hash.replace(/^#\/?/, '').split('?')[0] as Route;
   return ROUTES.includes(h) ? h : 'home';
+}
+
+/** A value after the route, e.g. season in #/crops?season=zaid. */
+export function routeParam(name: string): string | null {
+  return new URLSearchParams(window.location.hash.split('?')[1] ?? '').get(name);
 }
 
 /** Hash routes (#/crops) so the Android back button works without a router library. */

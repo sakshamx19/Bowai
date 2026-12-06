@@ -4,15 +4,19 @@ import {
 } from 'lucide-react';
 import { useMemo } from 'react';
 import appConfig from '../config/app.json';
+import { InstallCard } from '../components/Install';
 import { ListenButton, ShareButton } from '../components/ListenShare';
 import { PlaceBar } from '../components/PlaceBar';
+import { RainCard, SowingCard, SprayCard } from '../components/Planner';
 import { ErrorBox, Loading, OfflineBanner, SectionTitle } from '../components/ui';
 import { WeatherIcon } from '../components/WeatherIcon';
 import { timeLabel, useI18n, type TKey } from '../i18n';
-import { alertText, dayLabel, shareText, speechText } from '../lib/advice';
+import { alertText, dayLabel, shareText, speechText, type Plan } from '../lib/advice';
 import { runAlerts, type Alert, type AlertId } from '../lib/alerts';
-import { useForecast } from '../lib/hooks';
-import type { Place } from '../lib/location';
+import { upcomingSowing } from '../lib/crops';
+import { useForecast, useStateCode } from '../lib/hooks';
+import { cropCoverage, type Place } from '../lib/location';
+import { rainTiming, sprayDay } from '../lib/planner';
 import { weatherKind, type Forecast } from '../lib/weather';
 
 const ALERT_ICONS: Record<AlertId, LucideIcon> = {
@@ -60,7 +64,7 @@ function TodayCard({ forecast }: { forecast: Forecast }) {
             <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>{label}</span>
           </dt>,
-          <dd key={`${label}-dd`} className="self-end text-xl font-bold tabular-nums">
+          <dd key={`${label}-dd`} className="self-end whitespace-nowrap text-xl font-bold tabular-nums">
             {value}
           </dd>,
         ])}
@@ -94,28 +98,39 @@ function AlertCard({ alert, forecast }: { alert: Alert; forecast: Forecast }) {
   );
 }
 
-function WeekActions({ alerts, forecast }: { alerts: Alert[]; forecast: Forecast }) {
+function WeekActions({ alerts, forecast, plan }: { alerts: Alert[]; forecast: Forecast; plan: Plan }) {
   const { t } = useI18n();
   return (
     <section>
       <SectionTitle>{t('week.title')}</SectionTitle>
-      {alerts.length ? (
-        <ol className="space-y-3">
-          {alerts.map((a) => (
-            <AlertCard key={a.id} alert={a} forecast={forecast} />
-          ))}
-        </ol>
-      ) : (
-        <div className="card flex gap-3 border-l-8 border-green-700 bg-green-50">
-          <CircleCheck className="size-8 shrink-0 text-green-700" aria-hidden />
-          <div>
-            <p className="text-lg font-bold">{t('week.normal')}</p>
-            <p className="text-stone-700">{t('week.normalDetail')}</p>
+      <div className="space-y-3">
+        {alerts.length ? (
+          <ol className="space-y-3">
+            {alerts.map((a) => (
+              <AlertCard key={a.id} alert={a} forecast={forecast} />
+            ))}
+          </ol>
+        ) : (
+          <div className="card flex gap-3 border-l-8 border-green-700 bg-green-50">
+            <CircleCheck className="size-8 shrink-0 text-green-700" aria-hidden />
+            <div>
+              <p className="text-lg font-bold">{t('week.normal')}</p>
+              <p className="text-stone-700">{t('week.normalDetail')}</p>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+        <SprayCard plan={plan.spray} forecast={forecast} />
+      </div>
     </section>
   );
+}
+
+/** Sowing reminders from the crop table, only where crop suggestions are shown at all. */
+function Sowing({ place }: { place: Place }) {
+  const state = useStateCode(place);
+  const groups = useMemo(() => upcomingSowing(), []);
+  if (state.status !== 'ok' || cropCoverage(place, state.code) === 'outside') return null;
+  return <SowingCard groups={groups} />;
 }
 
 function SevenDays({ forecast }: { forecast: Forecast }) {
@@ -159,6 +174,10 @@ export function HomeScreen({ place, onChangePlace }: { place: Place; onChangePla
   const { t, info } = useI18n();
   const w = useForecast(place);
   const alerts = useMemo(() => (w.forecast ? runAlerts(w.forecast.days) : []), [w.forecast]);
+  const plan = useMemo<Plan | null>(
+    () => (w.forecast ? { rain: rainTiming(w.forecast.hours), spray: sprayDay(w.forecast.days) } : null),
+    [w.forecast],
+  );
   const siteUrl = `${window.location.origin}${window.location.pathname}`;
 
   return (
@@ -168,27 +187,28 @@ export function HomeScreen({ place, onChangePlace }: { place: Place; onChangePla
       {!w.forecast && !w.error && <Loading />}
       {w.error && <ErrorBox text={t('error.weather')} onRetry={w.refresh} />}
 
-      {w.forecast && (
+      {w.forecast && plan && (
         <>
           <TodayCard forecast={w.forecast} />
           <div className="grid grid-cols-2 gap-3">
-            <ListenButton getText={() => speechText(place.name, w.forecast!, alerts, t, info.locale)} />
-            <ShareButton getText={() => shareText(place.name, w.forecast!, alerts, t, info.locale, siteUrl)} />
+            <ListenButton getText={() => speechText(place.name, w.forecast!, alerts, plan, t, info.locale)} />
+            <ShareButton getText={() => shareText(place.name, w.forecast!, alerts, plan, t, info.locale, siteUrl)} />
           </div>
-          <WeekActions alerts={alerts} forecast={w.forecast} />
+          <RainCard blocks={plan.rain} />
+          <WeekActions alerts={alerts} forecast={w.forecast} plan={plan} />
           <SevenDays forecast={w.forecast} />
+          <Sowing place={place} />
+          <InstallCard />
 
           <div className="flex items-center justify-between gap-3 text-base text-stone-600">
             <span className="inline-flex items-center gap-1.5">
               <Clock className="size-4" aria-hidden />
               {w.fetchedAt && t('weather.updated', { time: timeLabel(w.fetchedAt, info.locale) })}
             </span>
-            {(w.offline || w.loading) && (
-              <button className="btn btn-ghost min-h-12 px-3 text-base" onClick={w.refresh} disabled={w.loading}>
-                <RefreshCw className={`size-4 ${w.loading ? 'animate-spin' : ''}`} aria-hidden />
-                {t('action.retry')}
-              </button>
-            )}
+            <button className="btn btn-ghost min-h-12 px-3 text-base" onClick={w.refresh} disabled={w.loading}>
+              <RefreshCw className={`size-4 ${w.loading ? 'animate-spin' : ''}`} aria-hidden />
+              {t(w.offline ? 'action.retry' : 'action.refresh')}
+            </button>
           </div>
 
           <a className="btn btn-outline w-full text-base" href={appConfig.links.mausamgram} target="_blank" rel="noopener">

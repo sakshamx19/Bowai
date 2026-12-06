@@ -11,10 +11,21 @@ export type DayForecast = {
   windMax: number; // km/h
 };
 
+export type HourForecast = {
+  time: string; // YYYY-MM-DDTHH:00, local (Asia/Kolkata)
+  rainChance: number | null;
+  rainMm: number;
+};
+
 export type Forecast = {
   current: { temp: number; humidity: number; wind: number; code: number };
   days: DayForecast[]; // days[0] is today, then 7 more
+  /** The next ~2 days hour by hour, for "when will it rain". Missing in forecasts saved by older versions. */
+  hours?: HourForecast[];
 };
+
+/** Hourly data reaches the end of tomorrow night even when the shared cache is a couple of hours old. */
+export const FORECAST_HOURS = 54;
 
 /** Monthly climate normals for one place; index 0 = January. */
 export type Climate = {
@@ -52,6 +63,11 @@ export type OMForecast = {
     precipitation_probability_max: (number | null)[];
     wind_speed_10m_max: number[];
   };
+  hourly?: {
+    time: string[];
+    precipitation_probability: (number | null)[];
+    precipitation: (number | null)[];
+  };
 };
 
 export function forecastUrl(lat: number, lon: number): string {
@@ -63,14 +79,17 @@ export function forecastUrl(lat: number, lon: number): string {
       current: 'temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m',
       daily:
         'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max',
+      hourly: 'precipitation_probability,precipitation',
       timezone: 'Asia/Kolkata',
       forecast_days: 8,
+      forecast_hours: FORECAST_HOURS,
     })
   );
 }
 
 export function toForecast(r: OMForecast): Forecast {
   const d = r.daily;
+  const h = r.hourly;
   return {
     current: {
       temp: r.current.temperature_2m,
@@ -87,6 +106,13 @@ export function toForecast(r: OMForecast): Forecast {
       rainChance: d.precipitation_probability_max[i],
       windMax: d.wind_speed_10m_max[i],
     })),
+    hours: h
+      ? h.time.map((time, i) => ({
+          time,
+          rainChance: h.precipitation_probability[i],
+          rainMm: h.precipitation[i] ?? 0,
+        }))
+      : [],
   };
 }
 
