@@ -1,0 +1,29 @@
+{
+  "_note": "DRAFT crop table from Appendix A: general agronomy starting values, not district data. The KVK must confirm or replace every row before launch and drop crops the district does not grow. Temperatures are season averages (mean of daily max and min). goodSoils/poorSoils use the five farmer soil options; a compound soil like 'clay loam' counts for both loam and clay (see soilsAsWritten).",
+  "scoring": {
+    "labels": { "veryGood": 75, "good": 55, "risky": 35 },
+    "soilOther": 0.8,
+    "soilPoor": 0.55,
+    "rainExponent": 1.3,
+    "minExcessRainFactor": 0.25,
+    "riskFactor": 0.8,
+    "frostMinC": 2,
+    "frostDaysPerYear": 2
+  },
+  "crops": [
+    { "id": "wheat", "name": { "hi": "गेहूं", "en": "Wheat" }, "season": "rabi", "months": [11, 12, 1, 2, 3], "idealC": [12, 22], "workableC": [8, 26], "waterMm": 450, "maxRainMm": null, "goodSoils": ["loam", "clay"], "poorSoils": [], "frostMonths": [], "heat": { "month": 3, "maxC": 32 }, "soilsAsWritten": "Loam, clay loam" },
+    { "id": "mustard", "name": { "hi": "सरसों", "en": "Mustard" }, "season": "rabi", "months": [10, 11, 12, 1, 2], "idealC": [12, 25], "workableC": [8, 30], "waterMm": 300, "maxRainMm": null, "goodSoils": ["loam", "sandy"], "poorSoils": [], "frostMonths": [12, 1], "heat": null, "soilsAsWritten": "Loam, sandy loam" },
+    { "id": "chickpea", "name": { "hi": "चना", "en": "Chickpea" }, "season": "rabi", "months": [11, 12, 1, 2, 3], "idealC": [15, 25], "workableC": [10, 30], "waterMm": 300, "maxRainMm": 450, "goodSoils": ["black", "loam"], "poorSoils": [], "frostMonths": [1, 2], "heat": null, "soilsAsWritten": "Black, loam" },
+    { "id": "lentil", "name": { "hi": "मसूर", "en": "Lentil" }, "season": "rabi", "months": [11, 12, 1, 2, 3], "idealC": [14, 24], "workableC": [10, 28], "waterMm": 300, "maxRainMm": null, "goodSoils": ["loam", "clay"], "poorSoils": ["sandy"], "frostMonths": [1, 2], "heat": null, "soilsAsWritten": "Loam, clay loam; poor: sandy" },
+    { "id": "barley", "name": { "hi": "जौ", "en": "Barley" }, "season": "rabi", "months": [11, 12, 1, 2, 3], "idealC": [12, 22], "workableC": [7, 26], "waterMm": 300, "maxRainMm": null, "goodSoils": ["sandy", "loam"], "poorSoils": [], "frostMonths": [], "heat": null, "soilsAsWritten": "Sandy loam, loam" },
+    { "id": "potato", "name": { "hi": "आलू", "en": "Potato" }, "season": "rabi", "months": [10, 11, 12, 1, 2], "idealC": [14, 22], "workableC": [10, 26], "waterMm": 500, "maxRainMm": null, "goodSoils": ["sandy", "loam"], "poorSoils": ["clay", "black"], "frostMonths": [12, 1], "heat": null, "soilsAsWritten": "Sandy loam, loam; poor: clay, black" },
+    { "id": "rice", "name": { "hi": "धान", "en": "Rice" }, "season": "kharif", "months": [6, 7, 8, 9, 10], "idealC": [22, 32], "workableC": [18, 37], "waterMm": 1100, "maxRainMm": null, "goodSoils": ["clay", "loam"], "poorSoils": ["sandy"], "frostMonths": [], "heat": null, "soilsAsWritten": "Clay, loam; poor: sandy" },
+    { "id": "maize", "name": { "hi": "मक्का", "en": "Maize" }, "season": "kharif", "months": [6, 7, 8, 9], "idealC": [20, 30], "workableC": [15, 35], "waterMm": 550, "maxRainMm": 1600, "goodSoils": ["loam", "red"], "poorSoils": ["clay"], "frostMonths": [], "heat": null, "soilsAsWritten": "Loam, red; poor: clay" },
+    { "id": "soybean", "name": { "hi": "सोयाबीन", "en": "Soybean" }, "season": "kharif", "months": [7, 8, 9, 10], "idealC": [21, 30], "workableC": [18, 35], "waterMm": 500, "maxRainMm": null, "goodSoils": ["black", "loam"], "poorSoils": ["sandy"], "frostMonths": [], "heat": null, "soilsAsWritten": "Black, loam; poor: sandy" },
+    { "id": "cotton", "name": { "hi": "कपास", "en": "Cotton" }, "season": "kharif", "months": [6, 7, 8, 9, 10, 11], "idealC": [21, 32], "workableC": [18, 37], "waterMm": 750, "maxRainMm": null, "goodSoils": ["black", "loam"], "poorSoils": ["clay"], "frostMonths": [11], "heat": null, "soilsAsWritten": "Black, loam; poor: clay" },
+    { "id": "pearlMillet", "name": { "hi": "बाजरा", "en": "Pearl millet" }, "season": "kharif", "months": [7, 8, 9, 10], "idealC": [25, 35], "workableC": [20, 40], "waterMm": 350, "maxRainMm": 900, "goodSoils": ["sandy", "loam"], "poorSoils": ["clay"], "frostMonths": [], "heat": null, "soilsAsWritten": "Sandy, loam; poor: clay" },
+    { "id": "pigeonPea", "name": { "hi": "अरहर", "en": "Pigeon pea" }, "season": "kharif", "months": [6, 7, 8, 9, 10, 11, 12], "idealC": [20, 30], "workableC": [17, 35], "waterMm": 650, "maxRainMm": null, "goodSoils": ["loam", "black", "red"], "poorSoils": ["clay"], "frostMonths": [12], "heat": null, "soilsAsWritten": "Loam, black, red; poor: clay" },
+    { "id": "greenGram", "name": { "hi": "मूंग", "en": "Green gram" }, "season": "zaid", "months": [3, 4, 5], "idealC": [25, 34], "workableC": [22, 40], "waterMm": 300, "maxRainMm": null, "goodSoils": ["loam", "sandy"], "poorSoils": ["clay"], "frostMonths": [], "heat": null, "soilsAsWritten": "Loam, sandy loam; poor: clay" },
+    { "id": "sugarcane", "name": { "hi": "गन्ना", "en": "Sugarcane" }, "season": "zaid", "months": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1], "idealC": [21, 30], "workableC": [16, 35], "waterMm": 1800, "maxRainMm": null, "goodSoils": ["loam", "clay", "black"], "poorSoils": ["sandy"], "frostMonths": [12, 1], "heat": null, "soilsAsWritten": "Loam, clay, black; poor: sandy. Spring planting, 12 months, shown under Zaid." }
+  ]
+}

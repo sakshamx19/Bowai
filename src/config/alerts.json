@@ -1,0 +1,12 @@
+{
+  "_note": "Weekly farm alert thresholds. Starting values for the KVK to review and change. 'days' counts today as day 1. Rules run top to bottom by priority; at most maxCards show.",
+  "maxCards": 3,
+  "rules": {
+    "heavyRain": { "priority": 1, "days": 3, "minRainMm": 50 },
+    "rainSoon": { "priority": 2, "days": 2, "minRainMm": 5, "minChancePct": 60 },
+    "frost": { "priority": 3, "days": 3, "maxMinTempC": 4, "months": [11, 12, 1, 2] },
+    "heat": { "priority": 4, "days": 3, "minMaxTempC": 40 },
+    "wind": { "priority": 5, "days": 2, "minWindKmh": 25 },
+    "dry": { "priority": 6, "days": 7, "maxRainMm": 2, "minMaxTempC": 35 }
+  }
+}

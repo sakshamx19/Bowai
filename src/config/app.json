@@ -1,0 +1,54 @@
+{
+  "_note": "Pilot settings. The district below is a PLACEHOLDER until the pilot district and partner are chosen. Fill kvk.phone and re-check every number before launch.",
+  "pilotDistrict": {
+    "name": {
+      "hi": "वैशाली",
+      "en": "Vaishali"
+    },
+    "state": {
+      "hi": "बिहार",
+      "en": "Bihar"
+    },
+    "bbox": {
+      "south": 25.4834,
+      "north": 26.0153,
+      "west": 85.0664,
+      "east": 85.646
+    }
+  },
+  "cropCoverage": {
+    "_note": "Outside the pilot district, crop suggestions show as a general estimate in these states (ISO 3166-2:IN codes). Farms at or above hillElevationM also get a note that hill sowing times differ: the crop table has plains values only.",
+    "states": [
+      "JK",
+      "LA",
+      "HP",
+      "PB",
+      "CH",
+      "HR",
+      "DL",
+      "UK",
+      "UP",
+      "BR",
+      "RJ"
+    ],
+    "hillElevationM": 1000
+  },
+  "localLanguage": "hi",
+  "kvk": {
+    "phone": ""
+  },
+  "helplines": {
+    "kcc": {
+      "phone": "18001801551",
+      "display": "1800-180-1551"
+    },
+    "vistaar": {
+      "phone": "155261",
+      "display": "155261"
+    }
+  },
+  "links": {
+    "mausamgram": "https://mausamgram.imd.gov.in/",
+    "openMeteo": "https://open-meteo.com/"
+  }
+}
